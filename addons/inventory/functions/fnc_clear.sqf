@@ -23,13 +23,28 @@ private _fnc_clear = {
     (_display call FUNC(getCargo)) params ["_types", "_counts"];
 
     {
-        private _index = _types find _x;
-        _types  deleteAt _index;
-        _counts deleteAt _index;
-    } forEach _items;
+        // Weapons are stored as weapon items arrays, compare using their class name
+        private _type = if (_x isEqualType []) then {_x select 0} else {_x};
+
+        if (_type in _items) then {
+            _types  deleteAt _forEachIndex;
+            _counts deleteAt _forEachIndex;
+        };
+    } forEachReversed _types;
 
     private _cargo = _display getVariable QGVAR(cargo);
     _display setVariable [QGVAR(currentLoad), [_cargo] call FUNC(calculateLoad)];
+
+    // Remove items from the tracked containers as well
+    private _containers = _display getVariable [QGVAR(containers), []];
+
+    {
+        _x params ["_containerType"];
+
+        if (_containerType in _items) then {
+            _containers deleteAt _forEachIndex;
+        };
+    } forEachReversed _containers;
 };
 
 if (_display getVariable [QGVAR(weapon), ""] == "") then {
@@ -38,6 +53,7 @@ if (_display getVariable [QGVAR(weapon), ""] == "") then {
     if (_category == -1) then {
         // No specific category, empty cargo completely
         _display setVariable [QGVAR(cargo), EMPTY_CARGO];
+        _display setVariable [QGVAR(containers), []];
         _display setVariable [QGVAR(currentLoad), 0];
     } else {
         // Specific category selected, get items to remove from the master items list
